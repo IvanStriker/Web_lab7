@@ -1,0 +1,16 @@
+.index-progress {
+  width: 8rem;
+  max-width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.index-label {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 44rem) {
+  .index-progress {
+    width: min(8rem, 11vw);
+  }
+}

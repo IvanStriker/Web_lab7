@@ -1,0 +1,6 @@
+@if (store.current(); as notice) {
+  <section class="notice" [class.error]="notice.error" aria-label="Уведомление">
+    <p [attr.role]="notice.error ? 'alert' : 'status'">{{ notice.text }}</p>
+    <button type="button" class="dismiss" aria-label="Закрыть уведомление" (click)="store.remove(notice.id)">×</button>
+  </section>
+}

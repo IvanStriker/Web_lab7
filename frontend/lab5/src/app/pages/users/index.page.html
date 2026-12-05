@@ -1,0 +1,21 @@
+<app-catalog-list
+  heading="Учетные записи"
+  placeholder="Поиск по имени или почте..."
+  emptyText="Пользователи не найдены"
+  csv="users"
+  [list]="list"
+  [fields]="filterFields"
+  [columns]="columns"
+  [actions]="actions"
+>
+  <a routerLink="/users/new" class="btn btn-save">Добавить пользователя</a>
+</app-catalog-list>
+
+<ng-template #actions let-row>
+  <a [routerLink]="['/users', asUser(row).username]" class="btn info" title="Подробнее">i</a>
+  <a [routerLink]="['/users', asUser(row).username, 'edit']" class="btn btn-edit action-compact" aria-label="Редактировать" title="Редактировать">
+    <app-icon name="edit" class="action-icon" />
+    <span class="action-label">Редактировать</span>
+  </a>
+  <app-confirm-button [busy]="deleteAction.busy()" (confirmed)="deleteAction.run(asUser(row))" />
+</ng-template>

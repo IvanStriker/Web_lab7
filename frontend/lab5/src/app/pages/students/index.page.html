@@ -1,0 +1,35 @@
+<app-catalog-list
+  heading="Список студентов"
+  placeholder="Поиск по ФИО или группе..."
+  emptyText="Студенты не найдены"
+  csv="students"
+  [list]="list"
+  [fields]="filterFields"
+  [columns]="columns()"
+  [actions]="actions"
+>
+  <button type="button" class="btn btn-del" (click)="showExtra.set(!showExtra())">
+    {{ showExtra() ? 'Скрыть подробности' : 'Подробная информация' }}
+  </button>
+  @if (store.isAdmin()) {
+    <a routerLink="/students/new" class="btn btn-save">Добавить студента</a>
+  }
+</app-catalog-list>
+
+<ng-template #actions let-row>
+  <a
+    [routerLink]="['/students', asStudent(row).id]"
+    class="btn info"
+    title="Подробнее"
+    (mouseenter)="prefetch(asStudent(row))"
+    (focus)="prefetch(asStudent(row))"
+    >i</a
+  >
+  @if (store.isAdmin()) {
+    <a [routerLink]="['/students', asStudent(row).id, 'edit']" class="btn btn-edit action-compact" aria-label="Редактировать" title="Редактировать">
+      <app-icon name="edit" class="action-icon" />
+      <span class="action-label">Редактировать</span>
+    </a>
+    <app-confirm-button [busy]="deleteAction.busy()" (confirmed)="deleteAction.run(asStudent(row))" />
+  }
+</ng-template>

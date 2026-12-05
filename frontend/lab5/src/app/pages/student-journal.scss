@@ -1,0 +1,7 @@
+.connection {
+  margin-block: .5rem;
+}
+
+.connection.online {
+  color: var(--color-accent);
+}

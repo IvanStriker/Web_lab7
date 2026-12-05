@@ -1,0 +1,68 @@
+<section class="narrow profile">
+  <h1>Профиль</h1>
+  @if (store.user(); as user) {
+    @if (!editing()) {
+      <div class="panel">
+        <app-detail-card [fields]="fields" [item]="user" />
+      </div>
+
+      <div class="panel">
+        <h3>Права доступа</h3>
+        <ul class="rights">
+          <li>Просмотр списка студентов, поиск, фильтрация и сортировка</li>
+          <li>Просмотр подробной информации о студенте</li>
+          @if (store.isAdmin()) {
+            <li>Добавление, изменение и удаление студентов</li>
+            <li>Управление учетными записями пользователей</li>
+          }
+        </ul>
+      </div>
+
+      <section class="panel settings" aria-labelledby="profile-settings">
+        <h3 id="profile-settings">Настройки</h3>
+        <label class="notification-option">
+          <input type="checkbox" [checked]="notificationsDraft() ?? (user.notificationsEnabled !== false)" [disabled]="notificationsAction.busy()"
+            (change)="changeNotifications($event)" />
+          Показывать уведомления
+        </label>
+        @if (notificationsStatus()) {
+          <p class="muted" role="status">{{ notificationsStatus() }}</p>
+        }
+        @if (notificationsError()) {
+          <p class="form-error" role="alert">{{ notificationsError() }}</p>
+        }
+      </section>
+
+      <div class="actions">
+        <a routerLink="/students" class="btn">К списку студентов</a>
+        <button type="button" class="btn btn-edit action-compact" (click)="startEdit()"
+          aria-label="Редактировать профиль" title="Редактировать профиль">
+          <app-icon name="edit" class="action-icon" />
+          <span class="action-label">Редактировать профиль</span>
+        </button>
+        <button type="button" class="btn btn-del" [disabled]="logoutAction.busy()" (click)="logoutAction.run(undefined)">
+          Выйти
+        </button>
+        <app-confirm-button
+          text="Удалить аккаунт"
+          confirmText="Точно удалить аккаунт?"
+          [busy]="deleteAction.busy()"
+          (confirmed)="deleteAction.run(undefined)"
+        />
+      </div>
+    } @else {
+      <h2>Редактирование профиля</h2>
+      @if (serverError()) {
+        <p class="form-error panel">{{ serverError() }}</p>
+      }
+      <app-user-form
+        [user]="user"
+        [showRole]="false"
+        [busy]="saveAction.busy()"
+        [serverErrors]="serverDetails()"
+        (submitted)="save($event)"
+        (cancelled)="editing.set(false)"
+      />
+    }
+  }
+</section>

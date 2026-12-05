@@ -1,0 +1,40 @@
+<section class="panel csv-panel" aria-labelledby="list-csv-title">
+  <h2 id="list-csv-title">{{ canImport() ? 'Импорт и экспорт CSV' : 'Экспорт CSV' }}</h2>
+  <div class="controls">
+    @if (canImport()) {
+      <div class="file-picker">
+        <input id="list-csv" class="file-input" type="file" accept=".csv,text/csv" (change)="choose($event)" />
+        <label class="btn" for="list-csv">Обзор…</label>
+        <span class="muted filename" [title]="selected()?.name ?? ''">{{ selected()?.name ?? 'Файл не выбран' }}</span>
+      </div>
+      <button class="btn btn-save" type="button" [disabled]="busy() || !selected()" (click)="selected() && start(selected()!)">Импортировать</button>
+      <label class="editing-option">
+        <input type="checkbox" [checked]="allowEditing()" [disabled]="busy()"
+          (change)="allowEditing.set($any($event.target).checked)" />
+        <span>Разрешить редактирование</span>
+      </label>
+    }
+    <button class="btn" type="button" [disabled]="downloading()" (click)="download()">Скачать CSV</button>
+  </div>
+  @if (entity() === 'users') {
+    <p class="muted">Колонки: username, email, role, password. Для нового пользователя заполните пароль.</p>
+  }
+  @if (busy() && uploadPercent() !== 100) {
+    <div class="download-progress">
+      <label for="csv-import-progress">Загрузка CSV@if (uploadPercent() !== null) { · {{ uploadPercent() }}% }</label>
+      <progress id="csv-import-progress" max="100" [attr.value]="uploadPercent()"></progress>
+    </div>
+  }
+  @if (busy() && uploadPercent() === 100) { <p role="status">Обработка CSV…</p> }
+  @if (downloading()) {
+    <div class="download-progress">
+      <label for="csv-download-progress">Подготовка CSV@if (downloadPercent() !== null) { · {{ downloadPercent() }}% }</label>
+      <progress id="csv-download-progress" max="100" [attr.value]="downloadPercent()"></progress>
+    </div>
+  }
+  @if (downloadError()) { <p class="error-text" role="alert">{{ downloadError() }}</p> }
+  @if (transferError()) { <p class="error-text" role="alert">{{ transferError() }}</p> }
+  @if (result(); as summary) {
+    <p role="status">Сохранено: {{ summary.saved }}. Без изменений: {{ summary.unchanged }}.</p>
+  }
+</section>

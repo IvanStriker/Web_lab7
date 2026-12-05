@@ -1,0 +1,19 @@
+@if (navigating()) {
+  <div class="progress" role="progressbar" aria-label="Загрузка страницы"></div>
+}
+<app-stars />
+<app-navbar />
+<app-notice />
+@if (loggedIn()) { <app-rag-chat /> }
+
+<main>
+  <router-outlet />
+</main>
+
+<footer>
+  <ul>
+    <li><span>Разработчики</span>Рябков Александр &amp; Виноградов Иван</li>
+    <li><span>Группа</span>P3223</li>
+    <li><span>Год</span>2026</li>
+  </ul>
+</footer>

@@ -1,0 +1,7 @@
+lab5/node_modules
+lab5/dist
+lab5/.angular
+lab5/.vscode
+lab5/out-tsc
+Dockerfile
+Dockerfile_dev

@@ -1,0 +1,20 @@
+h1 {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.summary {
+  margin-bottom: 0.5rem;
+  color: var(--color-muted);
+}
+
+.error-box {
+  margin-bottom: 1rem;
+  border-color: var(--color-danger);
+}
+
+.error-box .actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

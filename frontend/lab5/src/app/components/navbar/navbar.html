@@ -1,0 +1,47 @@
+<nav>
+  <a routerLink="/" class="icon" title="Главная">
+    <img src="assets/icons/home.png" alt="Главная" />
+  </a>
+
+  @if (store.isLoggedIn()) {
+    <a routerLink="/students" routerLinkActive="active" title="Студенты">
+      <app-icon name="students" class="ico" />
+      <span class="label">Студенты</span>
+    </a>
+    @if (store.isAdmin()) {
+      <a routerLink="/student-journal" routerLinkActive="active" aria-label="Журнал" title="Журнал">
+        <app-icon name="journal" class="ico" />
+        <span class="label">Журнал</span>
+      </a>
+      <a routerLink="/users" routerLinkActive="active" title="Пользователи">
+        <app-icon name="users" class="ico" />
+        <span class="label">Пользователи</span>
+      </a>
+      <a routerLink="/rag" routerLinkActive="active" title="RAG">RAG</a>
+    }
+  }
+
+  <div class="right">
+    @if (store.user(); as user) {
+      <a routerLink="/profile" routerLinkActive="active" title="Профиль">
+        <app-icon name="profile" class="ico" />
+        <span class="label">
+          {{ user.username }}
+          <span class="role">{{ user.role === 'ADMIN' ? 'администратор' : 'пользователь' }}</span>
+        </span>
+      </a>
+      <button type="button" class="btn btn-del" title="Выйти" (click)="logout()">
+        <app-icon name="logout" class="ico" />
+        <span class="label">Выйти</span>
+      </button>
+    } @else {
+      <a routerLink="/register" routerLinkActive="active" title="Регистрация">
+        <app-icon name="register" class="ico" />
+        <span class="label">Регистрация</span>
+      </a>
+      <a routerLink="/login" class="icon" title="Вход">
+        <img src="assets/icons/login.png" alt="Вход" />
+      </a>
+    }
+  </div>
+</nav>

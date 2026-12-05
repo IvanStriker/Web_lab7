@@ -1,0 +1,29 @@
+fieldset {
+  display: flex;
+  gap: 2rem;
+  border: none;
+}
+
+.column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.hint {
+  color: var(--color-muted);
+  text-align: right;
+}
+
+@media (max-width: 44rem) {
+  fieldset {
+    flex-direction: column;
+  }
+}

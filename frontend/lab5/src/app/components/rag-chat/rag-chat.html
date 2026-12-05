@@ -1,0 +1,212 @@
+<ng-template #searchCards let-matches>
+  <div class="chat-search-results">
+    @for (match of matches; track match.id) {
+      <details class="chat-result">
+        <summary>
+          {{ match.preview }}{{ match.truncated ? '…' : '' }}
+          <span class="chat-meta muted">
+            {{ match.source.author || 'Автор неизвестен' }} ·
+            @if (match.source.date; as date) { {{ date.replace('T', ' ') }} · }
+            ID {{ match.source.id }}
+          </span>
+        </summary>
+        @let replies = match.replies ?? [];
+        @let following = match.following ?? [];
+        <p class="chat-message">{{ match.text }}</p>
+        @for (group of [{ label: 'Цепочка ответов', messages: match.parents ?? [] }, { label: 'Предыдущие сообщения', messages: match.preceding ?? [] }, { label: 'Ответы', messages: replies }, { label: 'Следующие сообщения', messages: following }]; track group.label) {
+          @if (group.messages.length) {
+            <span class="chat-meta muted">{{ group.label }}</span>
+            <ul class="chat-replies" [attr.aria-label]="group.label">
+              @for (reply of group.messages; track reply.source.id) {
+                <li>
+                  <span class="chat-meta muted">
+                    {{ reply.source.author || 'Автор неизвестен' }} ·
+                    @if (reply.source.date; as date) { {{ date.replace('T', ' ') }} · }
+                    ID {{ reply.source.id }}
+                  </span>
+                  <p class="chat-message">{{ reply.text }}</p>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </details>
+    } @empty {
+      <p class="muted">Совпадений нет.</p>
+    }
+  </div>
+</ng-template>
+
+<ng-template #toolMessage let-message>
+  <div class="chat-tool">
+    @if (message.tool.phase === 'call') {
+      @if (message.renderedContent) {
+        <div class="chat-answer" [innerHTML]="message.renderedContent"></div>
+      }
+      <div class="chat-tool-summary">
+        <strong>{{ message.tool.name === 'rag_message_context' ? 'Контекст сообщения' : 'RAG SEARCH' }}</strong>
+        <span>{{ message.tool.query }}</span>
+      </div>
+    } @else if (message.matches; as matches) {
+      <ng-container *ngTemplateOutlet="searchCards; context: { $implicit: matches }" />
+    } @else {
+      <div class="chat-answer" [innerHTML]="message.renderedContent"></div>
+    }
+  </div>
+</ng-template>
+
+<button #launcher class="btn chat-toggle" type="button" aria-controls="rag-chat-panel"
+  [attr.aria-expanded]="opened()" [title]="opened() ? 'Закрыть чат' : 'Открыть чат'"
+  [attr.aria-label]="opened() ? 'Закрыть чат' : 'Открыть чат'" (click)="toggle()">
+  <span class="chat-glyph" aria-hidden="true"></span>
+</button>
+
+<section #panel id="rag-chat-panel" class="chat-panel" [class.is-open]="opened()" [inert]="!opened()"
+  [style.--chat-width]="panelWidth() === null ? null : panelWidth() + 'px'"
+  [attr.aria-hidden]="!opened()" aria-labelledby="rag-chat-title" (keydown.escape)="close()">
+  <button type="button" class="chat-resize" aria-label="Изменить ширину чата"
+    title="Потяните край окна или используйте стрелки"
+    (pointerdown)="startResize($event)" (pointermove)="resize($event)"
+    (lostpointercapture)="stopResize($event)" (keydown)="resizeWithKey($event)"></button>
+  <aside class="chat-sidebar" aria-label="Чаты">
+    <button class="btn chat-new" type="button" [disabled]="creating()" (click)="createChat()">
+      {{ creating() ? 'Создаём…' : '+ Новый чат' }}
+    </button>
+    @if (chatError()) {
+      <p class="error-text" role="alert">{{ chatError() }}</p>
+      <button class="btn" type="button" (click)="loadChats()">Обновить список</button>
+    }
+    <ul class="chat-list" aria-label="Список чатов">
+      @for (chat of chats(); track chat.id) {
+        <li class="chat-list-item" [class.active-chat]="activeId() === chat.id">
+          @if (editing()?.location === 'sidebar' && editing()?.id === chat.id) {
+            <form class="chat-rename" (submit)="$event.preventDefault(); renameChat(chat.id, nameInput)"
+              (keydown.escape)="$event.stopPropagation(); cancelRename()">
+              <input #nameInput aria-label="Название чата в списке" [value]="chat.name ?? ''" maxlength="400"
+                [readOnly]="savingName()" (blur)="renameChat(chat.id, nameInput, false)" />
+              @if (renameError()) { <p class="error-text" role="alert">{{ renameError() }}</p> }
+            </form>
+          } @else {
+            <button type="button" class="chat-select" [id]="'rag-chat-select-' + chat.id" [attr.aria-current]="activeId() === chat.id ? 'true' : null"
+              (click)="selectChat(chat.id)"
+              (keydown.f2)="$event.preventDefault(); editName(chat.id, 'sidebar')">
+              <span class="chat-name" [chatNameTooltip]="chat.name || 'Чат без названия'">{{ chat.name || 'Чат без названия' }}</span>
+            </button>
+            <button class="chat-edit" type="button" aria-label="Переименовать чат" title="Переименовать чат"
+              (click)="editName(chat.id, 'sidebar')">
+              <app-icon name="edit" aria-hidden="true" />
+            </button>
+            <app-confirm-button text="Удалить чат" confirmText="Подтвердить удаление чата" [iconOnly]="true"
+              [busy]="deleting().has(chat.id)" (confirmed)="deleteChat(chat.id)" />
+          }
+        </li>
+      } @empty {
+        <li class="muted">{{ loadingChats() ? 'Загрузка…' : 'Нет чатов' }}</li>
+      }
+    </ul>
+  </aside>
+
+  <div class="chat-main">
+    <header class="chat-header">
+      <div class="chat-heading">
+        @if (activeChat(); as chat) {
+          @if (editing()?.location === 'header' && editing()?.id === chat.id) {
+            <h2 id="rag-chat-title" class="visually-hidden">{{ chat.name || 'Чат без названия' }}</h2>
+            <form class="chat-rename" (submit)="$event.preventDefault(); renameChat(chat.id, nameInput)"
+              (keydown.escape)="$event.stopPropagation(); cancelRename()">
+              <input #nameInput aria-label="Название активного чата" [value]="chat.name ?? ''" maxlength="400"
+                [readOnly]="savingName()" (blur)="renameChat(chat.id, nameInput, false)" />
+              @if (renameError()) { <p class="error-text" role="alert">{{ renameError() }}</p> }
+            </form>
+          } @else {
+            <h2 id="rag-chat-title">
+              <button type="button" id="rag-chat-heading-edit" class="chat-title"
+                (click)="editName(chat.id, 'header')">
+                <span class="chat-name" [chatNameTooltip]="chat.name || 'Чат без названия'">{{ chat.name || 'Чат без названия' }}</span>
+                <app-icon name="edit" aria-hidden="true" />
+              </button>
+            </h2>
+          }
+        } @else {
+          <h2 id="rag-chat-title">Поиск по объявлениям</h2>
+        }
+      </div>
+      <div class="chat-header-actions">
+        @let active = activeChat();
+        @for (chat of active ? [active] : []; track chat.id) {
+          <app-confirm-button text="Удалить чат" confirmText="Подтвердить удаление чата" [iconOnly]="true"
+            [busy]="deleting().has(chat.id)" (confirmed)="deleteChat(chat.id)" />
+        }
+        <button class="btn chat-close" type="button" aria-label="Закрыть чат" (click)="close()">×</button>
+      </div>
+    </header>
+
+    <div #history class="chat-history" role="log" aria-live="polite">
+      @if (loadingMessages()) {
+        <p role="status">Загрузка истории…</p>
+      }
+      @if (historyError()) {
+        <p class="error-text" role="alert">{{ historyError() }}</p>
+      }
+      @for (message of messages(); track message.id) {
+        @if (message.tool) {
+          <ng-container *ngTemplateOutlet="toolMessage; context: { $implicit: message }" />
+        } @else if (message.matches; as matches) {
+          <ng-container *ngTemplateOutlet="searchCards; context: { $implicit: matches }" />
+        } @else {
+          <div [class.chat-query]="message.role === 'user'" [class.chat-answer]="message.role === 'assistant'"
+            [innerHTML]="message.renderedContent"></div>
+        }
+      }
+      @for (turn of turns(); track turn.id) {
+        <article class="chat-turn">
+          <div class="chat-query" [innerHTML]="turn.renderedQuery"></div>
+          @for (message of turn.toolMessages ?? []; track message.id) {
+            <ng-container *ngTemplateOutlet="toolMessage; context: { $implicit: message }" />
+          }
+          @if (turn.matches; as matches) {
+            <ng-container *ngTemplateOutlet="searchCards; context: { $implicit: matches }" />
+          } @else if (turn.renderedAnswer !== undefined) {
+            <div class="chat-answer" [innerHTML]="turn.renderedAnswer"></div>
+          }
+          @if (turn.error) {
+            <p class="error-text" role="alert">{{ turn.error }}</p>
+          } @else if (turn.streaming && !turn.matches?.length && turn.renderedAnswer === undefined) {
+            <p role="status">{{ turn.status || (turn.llm ? 'Ожидаем ответ модели…' : 'Ищем сообщения…') }}</p>
+          }
+        </article>
+      } @empty {
+        @if (activeId() !== null && !messages().length && !loadingMessages() && !historyError()) {
+          <p class="muted">Введите запрос, чтобы найти похожие сообщения из Telegram.</p>
+        }
+      }
+    </div>
+
+    @if (activeId() !== null) {
+      <form class="chat-form" (submit)="$event.preventDefault(); send()">
+        <div class="chat-editor-toolbar">
+          <div id="rag-chat-query-label" class="chat-editor-label">Запрос <span class="muted">Markdown</span></div>
+          <label class="chat-llm-switch">
+            <input #llm type="checkbox" role="switch" [checked]="llmEnabled()"
+              (change)="llmEnabled.set(llm.checked)" />
+            <span>llm</span>
+          </label>
+        </div>
+        <div #editorHost class="chat-editor"></div>
+        <div class="chat-controls">
+          @if (!llmEnabled()) {
+            <label for="rag-chat-count">Результатов</label>
+            <select #limit id="rag-chat-count" (change)="changeCount(limit.value)">
+              @for (option of options; track option) {
+                <option [value]="option" [selected]="option === k()">{{ option }}</option>
+              }
+            </select>
+          }
+          <button class="btn btn-save" type="submit" [disabled]="sending() || !draft().trim()">
+            {{ llmEnabled() ? 'Отправить' : 'Найти' }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

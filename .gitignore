@@ -1,0 +1,16 @@
+.vscode
+.env
+**/.env
+!**/.env.example
+
+node_modules/
+dist/
+.angular/
+target/
+data/
+datasets/
+artifacts/
+models/
+
+*.log
+/s3/result.json

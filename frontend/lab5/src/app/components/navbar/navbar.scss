@@ -1,0 +1,78 @@
+@use "mixins" as *;
+
+nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  box-sizing: border-box;
+  @include glass-gradient;
+}
+
+a {
+  color: var(--color-text);
+  text-decoration: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+}
+
+a:hover,
+a.active {
+  color: var(--color-accent);
+  background: rgba(0, 200, 255, 0.08);
+}
+
+.icon {
+  height: 2rem;
+  padding: 0;
+}
+
+.icon img {
+  height: 100%;
+  width: auto;
+  display: block;
+  border-radius: 50%;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.role {
+  font-size: 0.8em;
+  color: var(--color-muted);
+}
+
+.ico {
+  display: none;
+}
+
+@media (max-width: 44rem) {
+  nav {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .right {
+    gap: 0.5rem;
+  }
+
+  .label {
+    display: none;
+  }
+
+  .ico {
+    display: inline-flex;
+  }
+
+  a:not(.icon),
+  button {
+    display: inline-flex;
+    padding: 0.25rem;
+  }
+}

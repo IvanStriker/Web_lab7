@@ -1,0 +1,127 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: ./.env
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME}?stringtype=unspecified
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test "$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/auth/me)" = 401
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: ${BACKEND_URL}
+      JOURNAL_PROXY_URL: http://node:8000
+
+  nginx:
+    image: nginx:stable-alpine
+    depends_on:
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_started
+      llm:
+        condition: service_started
+    environment:
+      BACKEND_URL: ${BACKEND_URL}
+      FRONTEND_URL: ${FRONTEND_URL}
+      JOURNAL_PROXY_URL: http://node:8000
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "${APP_PORT}:80"
+
+  node:
+    build: ./node
+    depends_on:
+      backend:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+      redis:
+        condition: service_started
+      qwen_embeddings:
+        condition: service_started
+    env_file: ./.env
+    environment:
+      MSG_DB_HOST: db
+      MSG_DB_NAME: ${DB_NAME}
+      MSG_DB_USER: rag_node
+      RUSTFS_ENDPOINT: http://rustfs:9000
+    ports:
+      - "42000-42049:42000-42049/udp"
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    env_file: ./.env
+    command: ["/data"]
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - rustfs_data:/data
+
+  redis:
+    image: redis:latest
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf
+      - redis_data:/data
+
+  qwen_embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    command: >
+      --model-id /models/qwen3-embedding-0.6B-int8
+      --pooling last-token
+      --max-concurrent-requests 12
+      --max-batch-tokens 1024
+      --max-client-batch-size 4
+      --port 80
+    environment:
+      - OMP_NUM_THREADS=4
+      - MKL_NUM_THREADS=4
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2.5G
+    volumes:
+      - ./qwen_embeddings/models:/models
+
+  llm:
+    build: ./llm
+    env_file: ./.env
+    environment:
+      JOURNAL_PROXY_URL: http://node:8000
+
+
+volumes:
+  pgdata:
+  rustfs_data:
+  redis_data:

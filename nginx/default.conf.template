@@ -1,0 +1,52 @@
+server {
+    listen 80;
+
+    resolver 127.0.0.11 valid=5s ipv6=off;
+    resolver_timeout 3s;
+    set $backend_url ${BACKEND_URL};
+    set $frontend_url ${FRONTEND_URL};
+    set $journal_proxy_url ${JOURNAL_PROXY_URL};
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    location ^~ /api/telegram-files/internal {
+        return 404;
+    }
+
+    location ~ ^/(api/|openapi|swagger\.html) {
+        proxy_pass $backend_url;
+    }
+
+    location ~ ^/live/history(/page)?$ {
+        rewrite ^/live/history(.*)$ /api/journal-support/history$1 break;
+        proxy_pass $backend_url;
+    }
+
+    location = /rag/chat {
+        set $llm_url http://llm:80;
+        proxy_buffering off;
+        gzip off;
+        proxy_read_timeout 130s;
+        proxy_pass $llm_url;
+    }
+
+    location ~ ^/(?:live/|transfers/|rag/search(?:/message)?$) {
+        client_max_body_size 20m;
+        error_page 413 = @transfer_too_large;
+        proxy_request_buffering off;
+        proxy_read_timeout 130s;
+        proxy_pass $journal_proxy_url;
+    }
+
+    location @transfer_too_large {
+        default_type application/json;
+        return 413 '{"message":"Размер запроса превышает 20 МиБ"}';
+    }
+
+    location / {
+        proxy_pass $frontend_url;
+    }
+}

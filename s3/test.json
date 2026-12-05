@@ -1,0 +1,47 @@
+{
+ "name": "Тест 1",
+ "messages": [
+  {
+   "id": 1,
+   "type": "service",
+   "date": "2020-06-26T13:15:29",
+   "date_unixtime": "1593166529",
+   "actor": "ВЯЗЬМА БАРАХОЛКА",
+   "actor_id": "channel1410483399",
+   "action": "migrate_from_group",
+   "title": "ВЯЗЬМА-БАРАХОЛКА",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 36,
+   "type": "message",
+   "date": "2026-12-04T16:47:00",
+   "date_unixtime": "1796392020",
+   "from": "Пользователь",
+   "from_id": "user1178285351",
+   "text": "Rust",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Rust"
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "type": "message",
+   "date": "2026-12-04T16:47:15",
+   "date_unixtime": "1796392035",
+   "from": "Пользователь",
+   "from_id": "user1178285351",
+   "text": "Claude заменил учителей",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Claude заменил учителей"
+    }
+   ]
+  }
+ ]
+}

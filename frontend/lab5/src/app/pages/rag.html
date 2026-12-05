@@ -1,0 +1,69 @@
+<ng-template #indexProgress let-row>
+  @let indexing = indexingFor(row);
+  @if (indexing) {
+    @switch (indexing.state) {
+      @case ('completed') { <span role="status">Успешно</span> }
+      @case ('failed') { <span class="error-text">Ошибка индексации</span> }
+      @case ('cancelled') { <span class="muted">Отменено</span> }
+      @default {
+        <progress class="index-progress" aria-label="Прогресс индексации" max="100" [value]="indexing.percent"></progress>
+        <span class="index-label">{{ indexing.state === 'queued' ? 'В очереди' : indexing.percent + '%' }}</span>
+      }
+    }
+    @if (indexing.state !== 'completed') {
+      <small class="index-label muted" [title]="indexing.jobId">ID задачи {{ indexing.jobId.slice(0, 10) }}</small>
+    }
+  } @else {
+    <span class="muted">{{ indexing === null ? 'Не индексировалось' : 'Статус недоступен' }}</span>
+  }
+</ng-template>
+<ng-template #fileActions let-row>
+  @let downloadLabel = downloading().has(row.key) ? 'Скачивание…' : 'Скачать JSON';
+  <button class="btn action-compact" type="button" [disabled]="downloading().has(row.key) || deleting().has(row.key)"
+    [attr.aria-label]="downloadLabel" [title]="downloadLabel" (click)="download(row.key)">
+    <app-icon name="download" class="action-icon" />
+    <span class="action-label">{{ downloadLabel }}</span>
+  </button>
+  <app-confirm-button [busy]="deleting().has(row.key)" (confirmed)="deleteFile(row.key)" />
+</ng-template>
+
+<app-catalog-list
+  heading="RAG"
+  placeholder="Поиск по ключу JSON или администратору..."
+  emptyText="Выгрузки не найдены"
+  [list]="list"
+  [fields]="fields"
+  [columns]="columns"
+  [cells]="{ progress: indexProgress }"
+  [actions]="fileActions"
+>
+  <button class="btn" type="button" [disabled]="list.state().loading" (click)="list.reload()">Обновить</button>
+  <div list-status>
+    @if (downloadError()) { <p class="error-text" role="alert">{{ downloadError() }}</p> }
+    @if (deleteError()) { <p class="error-text" role="alert">{{ deleteError() }}</p> }
+  </div>
+  <section list-transfer class="panel csv-panel" aria-labelledby="tg-transfer-title">
+    <h2 id="tg-transfer-title">Импорт JSON</h2>
+    <form class="controls" (submit)="$event.preventDefault(); upload(fileInput)">
+      <div class="file-picker">
+        <input #fileInput id="tg-file" class="file-input" type="file" accept=".json,application/json"
+          [disabled]="uploading()" (change)="selectFile(fileInput)" />
+        <label class="btn" for="tg-file">Обзор…</label>
+        <span class="muted filename" [title]="file()?.name ?? ''">{{ file()?.name ?? 'Файл не выбран' }}</span>
+      </div>
+      <button class="btn btn-save" type="submit" [disabled]="uploading() || !file()">Загрузить JSON</button>
+    </form>
+
+    @if (uploading() && uploadPercent() !== 100) {
+      <div class="download-progress">
+        <label for="tg-upload-progress">Загрузка JSON@if (uploadPercent() !== null) { · {{ uploadPercent() }}% }</label>
+        <progress id="tg-upload-progress" max="100" [attr.value]="uploadPercent()"></progress>
+      </div>
+    }
+    @if (uploading() && uploadPercent() === 100) {
+      <p role="status">Сохранение JSON…</p>
+    }
+    @if (uploadedKey()) { <p role="status">JSON сохранён</p> }
+    @if (uploadError()) { <p class="error-text" role="alert">{{ uploadError() }}</p> }
+  </section>
+</app-catalog-list>

@@ -1,0 +1,92 @@
+.csv-panel {
+  display: grid;
+  gap: .875rem;
+  justify-items: start;
+  margin-block: 1rem;
+  padding: clamp(.875rem, 3vw, 1.25rem);
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+.controls,
+.file-picker {
+  display: flex;
+  align-items: center;
+  gap: .5rem .75rem;
+}
+
+.controls {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  padding: .2rem;
+}
+
+.controls > * {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.file-picker {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.file-input:focus-visible + label {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.filename {
+  min-width: 0;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error-text {
+  color: #ffaaa7;
+}
+
+.job-errors {
+  padding-inline-start: 1.25rem;
+}
+
+.job-errors li + li {
+  margin-block-start: .25rem;
+}
+
+.download-progress {
+  display: grid;
+  gap: .35rem;
+  width: min(100%, 22rem);
+}
+
+.download-progress progress {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.editing-option {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: .5rem;
+}
+
+.editing-option input {
+  flex: none;
+  accent-color: var(--color-accent);
+}

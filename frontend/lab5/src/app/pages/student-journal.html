@@ -1,0 +1,17 @@
+<app-catalog-list
+  heading="Журнал действий"
+  placeholder="Поиск по автору, ID, логину, ключу или действию..."
+  emptyText="Записи журнала не найдены"
+  [list]="list"
+  [fields]="fields"
+  [columns]="columns"
+>
+  <button class="btn" type="button" [disabled]="list.state().loading" (click)="list.reload()">Обновить</button>
+  <div list-status>
+    @if (auth.isAdmin()) {
+      <p class="connection muted" [class.online]="live.connected()" role="status">
+        {{ live.connected() ? 'Уведомления подключены' : 'Подключение уведомлений…' }}
+      </p>
+    }
+  </div>
+</app-catalog-list>
