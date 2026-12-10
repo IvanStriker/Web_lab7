@@ -17,9 +17,7 @@ class BackendFetch extends FetchBackend {
   override handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
     const url = new URL(request.url, this.pageOrigin);
     if (url.origin === this.pageOrigin) {
-      if (url.pathname === '/live/history/page') {
-        request = request.clone({ url: `${BACKEND_URL}/api/journal-support/history/page${url.search}` });
-      } else if (url.pathname.startsWith('/api/')) {
+      if (url.pathname.startsWith('/api/')) {
         request = request.clone({ url: `${BACKEND_URL}${url.pathname}${url.search}` });
       } else if (url.pathname === '/transfers/tg/json_files') {
         request = request.clone({ url: `${JOURNAL_PROXY_URL}${url.pathname}${url.search}` });

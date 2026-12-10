@@ -10,7 +10,6 @@ target/
 data/
 datasets/
 artifacts/
-models/
 
 *.log
 /s3/result.json

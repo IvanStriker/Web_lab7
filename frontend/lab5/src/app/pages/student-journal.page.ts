@@ -50,7 +50,7 @@ export default class StudentJournalPage {
     filterKeys: this.fields.map(field => field.key),
     sortKeys: this.columns.map(column => column.key),
     defaultSort: '-at',
-    load: query => this.http.get<Page<AuditEvent>>('/live/history/page', { params: listParams(query) }).pipe(
+    load: query => this.http.get<Page<AuditEvent>>('/api/journal-support/history/page', { params: listParams(query) }).pipe(
       map(page => ({
         ...page,
         items: page.items.map(row => ({

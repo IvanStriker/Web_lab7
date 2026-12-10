@@ -20,11 +20,6 @@ server {
         proxy_pass $backend_url;
     }
 
-    location ~ ^/live/history(/page)?$ {
-        rewrite ^/live/history(.*)$ /api/journal-support/history$1 break;
-        proxy_pass $backend_url;
-    }
-
     location = /rag/chat {
         set $llm_url http://llm:80;
         proxy_buffering off;
